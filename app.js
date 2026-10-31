@@ -1,9 +1,9 @@
 (() => {
   "use strict";
 
-  const REFRESH_INTERVAL = 10_000;
   const config = window.LIVESCORE_CONFIG;
   const matchContainer = document.getElementById("match-container");
+  const refreshIntervalSelect = document.getElementById("refresh-interval");
   const scheduleFilter = document.getElementById("schedule-filter");
   const categoryFilter = document.getElementById("category-filter");
   const siteTitle = document.getElementById("site-title");
@@ -13,6 +13,7 @@
   const connectionMessage = document.getElementById("connection-message");
   const statusDot = document.getElementById("status-dot");
   let refreshInProgress = false;
+  let refreshTimerId = null;
   let hasLoadedData = false;
   let allMatches = [];
   let selectedScheduleDate = "";
@@ -669,7 +670,20 @@
     }
   }
 
+  function updateRefreshInterval() {
+    if (refreshTimerId !== null) {
+      window.clearInterval(refreshTimerId);
+      refreshTimerId = null;
+    }
+
+    const interval = Number(refreshIntervalSelect.value);
+    if (interval > 0) {
+      refreshTimerId = window.setInterval(fetchMatchData, interval);
+    }
+  }
+
   categoryFilter.addEventListener("change", renderSelectedMatches);
+  refreshIntervalSelect.addEventListener("change", updateRefreshInterval);
   fetchMatchData();
-  window.setInterval(fetchMatchData, REFRESH_INTERVAL);
+  updateRefreshInterval();
 })();

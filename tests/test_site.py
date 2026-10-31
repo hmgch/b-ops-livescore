@@ -35,6 +35,21 @@ class TournamentDataTests(unittest.TestCase):
                 content = page.read_text(encoding="utf-8")
                 self.assertIn('id="category-filter"', content)
                 self.assertIn('<option value="">すべて</option>', content)
+                self.assertEqual(content.count('id="refresh-interval"'), 1)
+                for interval, label in (
+                    ("0", "オフ"),
+                    ("60000", "1分"),
+                    ("300000", "5分"),
+                    ("600000", "10分"),
+                    ("900000", "15分"),
+                    ("1800000", "30分"),
+                    ("3600000", "1時間"),
+                ):
+                    self.assertIn(
+                        f'<option value="{interval}"'
+                        f'{" selected" if interval == "0" else ""}>{label}</option>',
+                        content,
+                    )
                 self.assertIn('src="../../app.js"', content)
                 self.assertIn('style="color: #E91E63">B</span>', content)
 
@@ -76,6 +91,15 @@ class ScoreLayoutTests(unittest.TestCase):
         app = (ROOT / "app.js").read_text(encoding="utf-8")
         self.assertIn("w-fit min-w-[4rem] flex-none", app)
         self.assertNotIn("min-w-0 flex-1 rounded-lg border border-slate-100 bg-slate-50", app)
+
+
+class RefreshIntervalTests(unittest.TestCase):
+    def test_refresh_interval_can_be_disabled_or_changed(self):
+        app = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn("refreshIntervalSelect.addEventListener(\"change\", updateRefreshInterval)", app)
+        self.assertIn("window.clearInterval(refreshTimerId)", app)
+        self.assertIn("if (interval > 0)", app)
+        self.assertIn("window.setInterval(fetchMatchData, interval)", app)
 
 
 if __name__ == "__main__":

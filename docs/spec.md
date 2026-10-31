@@ -65,6 +65,8 @@ GitHub Pagesに配置する `index.html` は、静的なHTML + Tailwind CSS + Va
 
 試合一覧の上に単一選択の種目ドロップダウンを配置する。選択肢には「すべて」とCSVの`category`列に含まれる重複のない種目名を表示し、選択した種目に一致する試合のみを表示する。CSVの定期更新時は可能な限り選択状態を維持し、選択中の種目がデータからなくなった場合は「すべて」に戻す。
 
+最終更新日時の下に自動更新間隔の単一選択ドロップダウンを配置する。選択肢は「オフ」「1分」「5分」「10分」「15分」「30分」「1時間」で、初期値は「オフ」とする。ページ表示時はCSVを1回取得し、その後は選択された間隔で更新する。「オフ」を選ぶと既存の更新タイマーを解除する。
+
 ### 実装コード（`index.html` サンプル）
 
 ```
@@ -89,6 +91,18 @@ GitHub Pagesに配置する `index.html` は、静的なHTML + Tailwind CSS + Va
       </h2>
       <span id="last-updated" class="text-xs text-slate-400">更新中...</span>
     </div>
+    <div class="mb-4 px-2 text-right">
+      <label for="refresh-interval" class="sr-only">自動更新間隔</label>
+      <select id="refresh-interval" class="rounded border border-slate-300 px-2 py-1 text-sm">
+        <option value="0" selected>オフ</option>
+        <option value="60000">1分</option>
+        <option value="300000">5分</option>
+        <option value="600000">10分</option>
+        <option value="900000">15分</option>
+        <option value="1800000">30分</option>
+        <option value="3600000">1時間</option>
+      </select>
+    </div>
     <div id="match-container" class="space-y-3">
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 animate-pulse flex justify-between items-center">
         <div class="h-10 bg-slate-200 rounded w-1/3"></div>
@@ -101,7 +115,8 @@ GitHub Pagesに配置する `index.html` は、静的なHTML + Tailwind CSS + Va
   <script>
     // 【設定】Googleスプレッドシートの公開CSV URL
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT.../pub?output=csv";
-    const REFRESH_INTERVAL = 10000; // 10秒ごとに自動更新
+    const refreshIntervalSelect = document.getElementById("refresh-interval");
+    let refreshTimerId = null;
 
     // 簡易CSVパーサー（ダブルクォーテーション対応）
     function parseCSV(text) {
@@ -385,8 +400,21 @@ GitHub Pagesに配置する `index.html` は、静的なHTML + Tailwind CSS + Va
       }
     }
 
+    function updateRefreshInterval() {
+      if (refreshTimerId !== null) {
+        clearInterval(refreshTimerId);
+        refreshTimerId = null;
+      }
+
+      const interval = Number(refreshIntervalSelect.value);
+      if (interval > 0) {
+        refreshTimerId = setInterval(fetchMatchData, interval);
+      }
+    }
+
+    refreshIntervalSelect.addEventListener("change", updateRefreshInterval);
     fetchMatchData();
-    setInterval(fetchMatchData, REFRESH_INTERVAL);
+    updateRefreshInterval();
   </script>
 </body>
 </html>
