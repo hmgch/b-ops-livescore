@@ -4,19 +4,27 @@
   const REFRESH_INTERVAL = 10_000;
   const config = window.LIVESCORE_CONFIG;
   const matchContainer = document.getElementById("match-container");
+  const scheduleFilter = document.getElementById("schedule-filter");
   const categoryFilter = document.getElementById("category-filter");
   const siteTitle = document.getElementById("site-title");
+  const tournamentPeriod = document.getElementById("tournament-period");
+  const tournamentVenue = document.getElementById("tournament-venue");
   const lastUpdated = document.getElementById("last-updated");
   const connectionMessage = document.getElementById("connection-message");
   const statusDot = document.getElementById("status-dot");
   let refreshInProgress = false;
   let hasLoadedData = false;
   let allMatches = [];
+  let selectedScheduleDate = "";
 
   if (config && typeof config.tournamentName === "string" && config.tournamentName.trim()) {
     const title = config.tournamentName.trim();
     siteTitle.textContent = title;
     document.title = `${title} | 試合結果・速報`;
+  }
+  if (config && typeof config.venue === "string" && config.venue.trim()) {
+    tournamentVenue.textContent = config.venue.trim();
+    tournamentVenue.hidden = false;
   }
 
   function parseCSV(text) {
@@ -141,7 +149,7 @@
     return { home, away, hasScore };
   }
 
-  function makeMatchHeader(match) {
+  function makeMatchHeader(match, affordance = null) {
     const header = element(
       "div",
       "mb-2 flex items-center justify-between gap-2 border-b border-slate-50 pb-1 text-xs",
@@ -176,23 +184,31 @@
       courtBadge.title = `コート: ${court}`;
     }
     labels.append(courtBadge);
+    if (affordance) {
+      labels.append(affordance);
+    }
     header.append(labels);
     return header;
   }
 
   function makeMatchCard(match, isTeamMatch = false) {
-    const card = element("article", "rounded-lg border border-slate-100 bg-white p-3 shadow-sm");
+    const card = element(
+      "article",
+      isTeamMatch
+        ? "py-1"
+        : "rounded-lg border border-slate-100 bg-white p-3 shadow-sm",
+    );
     if (isTeamMatch) {
       const header = element(
         "div",
-        "mb-2 flex items-center justify-between gap-2 border-b border-slate-50 pb-1 text-xs",
+        "mb-0 flex items-center justify-between gap-2 text-xs leading-none",
       );
       const labels = element("div", "flex flex-wrap items-center gap-2");
       const order = (match.tieOrder || "").trim();
       if (order) {
         const orderBadge = element(
           "span",
-          "rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700",
+          "rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0 text-[10px] font-bold leading-3 text-blue-700",
           order,
         );
         orderBadge.title = `団体戦のオーダー: ${order}`;
@@ -206,23 +222,42 @@
 
     const { home, away, hasScore } = getGameWins(match);
     const finished = hasScore && (isTeamMatch || match.status === "終了");
-    const content = element("div", "grid grid-cols-12 items-center gap-1 py-1 sm:gap-2");
-    const homeSide = element("div", "col-span-4 min-w-0 pr-1 text-left");
-    const homeName = element("div", "flex flex-wrap items-center justify-start");
-    homeName.append(
-      element(
-        "span",
-        `text-xs sm:text-sm ${finished && home > away ? "font-bold text-slate-900" : "text-slate-700"}`,
-        match.homePlayer || "未定",
-      ),
+    const content = element(
+      "div",
+      `grid grid-cols-12 items-center gap-1 sm:gap-2 ${isTeamMatch ? "py-0" : "py-1"}`,
     );
+    const homeSide = element("div", "col-span-3 min-w-0 pr-1 text-left");
+    const homeName = element(
+      "div",
+      `flex ${isTeamMatch ? "flex-col px-1" : "flex-wrap"} items-start justify-start`,
+    );
+    const homePlayers = isTeamMatch && (match.homePlayer || "").includes("・")
+      ? match.homePlayer.split("・").map((player) => player.trim())
+      : [match.homePlayer || "未定"];
+    homePlayers.forEach((player) => {
+      homeName.append(
+        element(
+          "span",
+          `${isTeamMatch ? "text-[11px] leading-tight sm:text-sm" : "text-xs sm:text-sm"} ${finished && home > away ? "font-bold text-slate-900" : "text-slate-700"}`,
+          player,
+        ),
+      );
+    });
     homeSide.append(homeName);
-    if (match.homeClub) {
-      homeSide.append(element("div", "mt-0.5 truncate text-xs text-slate-400", match.homeClub));
+    if (match.homeClub && !isTeamMatch) {
+      homeSide.append(
+        element(
+          "div",
+          `${isTeamMatch ? "text-[10px] sm:text-xs" : "text-xs"} mt-0.5 truncate text-slate-400`,
+          match.homeClub,
+        ),
+      );
     }
 
-    const scoreArea = element("div", "col-span-4 flex items-center justify-center gap-1 sm:gap-2");
-    const winsClass = "min-w-[26px] rounded-lg border px-2 py-1 text-center text-sm shadow-sm sm:text-base";
+    const scoreArea = element("div", "col-span-6 flex min-w-0 items-center justify-center gap-1 whitespace-nowrap sm:gap-2");
+    const winsClass = `min-w-[26px] rounded-lg border text-center shadow-sm ${
+      isTeamMatch ? "px-1.5 py-0.5 text-xs sm:px-2 sm:py-1 sm:text-base" : "px-2 py-1 text-sm sm:text-base"
+    }`;
     const homeWinsClass = hasScore
       ? `${winsClass} border-slate-200 bg-slate-100 text-slate-800 ${home > away ? "font-bold" : "font-normal"}`
       : `${winsClass} border-slate-100 bg-slate-50 font-bold text-slate-300`;
@@ -232,7 +267,9 @@
     scoreArea.append(element("span", homeWinsClass, hasScore ? String(home) : "-"));
     const scoreList = element(
       "div",
-      "flex-1 rounded-lg border border-slate-100 bg-slate-50 py-1 text-center shadow-inner",
+      `min-w-0 flex-1 rounded-lg border border-slate-100 bg-slate-50 text-center shadow-inner ${
+        isTeamMatch ? "py-0 sm:py-1" : "py-1"
+      }`,
     );
     const hasAnyGameScore = [1, 2, 3].some(
       (game) => getScore(match, "home", game) !== "" || getScore(match, "away", game) !== "",
@@ -251,28 +288,46 @@
         scoreList.append(
           element(
             "div",
-            `px-2 py-0.5 text-center text-xs font-bold text-slate-800 ${isLastGame ? "" : "border-b border-slate-100"}`,
+            `whitespace-nowrap px-1 text-center font-bold text-slate-800 ${
+              isTeamMatch ? "py-0 text-[11px] leading-[1.1] sm:py-0.5 sm:text-xs" : "py-0.5 text-xs"
+            } sm:px-2 ${isLastGame ? "" : "border-b border-slate-100"}`,
             `${homeScore || "-"} - ${awayScore || "-"}`,
           ),
         );
       }
     } else {
-      scoreList.append(element("div", "py-1 text-center text-xs text-slate-400", "-"));
+      scoreList.append(
+        element("div", `text-center text-xs text-slate-400 ${isTeamMatch ? "py-0 sm:py-1" : "py-1"}`, "-"),
+      );
     }
     scoreArea.append(scoreList, element("span", awayWinsClass, hasScore ? String(away) : "-"));
 
-    const awaySide = element("div", "col-span-4 min-w-0 pl-1 text-right");
-    const awayName = element("div", "flex flex-wrap items-center justify-end");
-    awayName.append(
-      element(
-        "span",
-        `text-xs sm:text-sm ${finished && away > home ? "font-bold text-slate-900" : "text-slate-700"}`,
-        match.awayPlayer || "未定",
-      ),
+    const awaySide = element("div", "col-span-3 min-w-0 pl-1 text-right");
+    const awayName = element(
+      "div",
+      `flex ${isTeamMatch ? "flex-col px-1" : "flex-wrap"} items-end justify-end`,
     );
+    const awayPlayers = isTeamMatch && (match.awayPlayer || "").includes("・")
+      ? match.awayPlayer.split("・").map((player) => player.trim())
+      : [match.awayPlayer || "未定"];
+    awayPlayers.forEach((player) => {
+      awayName.append(
+        element(
+          "span",
+          `${isTeamMatch ? "text-[11px] leading-tight sm:text-sm" : "text-xs sm:text-sm"} ${finished && away > home ? "font-bold text-slate-900" : "text-slate-700"}`,
+          player,
+        ),
+      );
+    });
     awaySide.append(awayName);
-    if (match.awayClub) {
-      awaySide.append(element("div", "mt-0.5 truncate text-xs text-slate-400", match.awayClub));
+    if (match.awayClub && !isTeamMatch) {
+      awaySide.append(
+        element(
+          "div",
+          `${isTeamMatch ? "text-[10px] sm:text-xs" : "text-xs"} mt-0.5 truncate text-slate-400`,
+          match.awayClub,
+        ),
+      );
     }
 
     content.append(homeSide, scoreArea, awaySide);
@@ -281,7 +336,7 @@
   }
 
   function makeTeamCard(group, expandedTeamIds) {
-    const card = element("article", "rounded-xl border border-slate-100 bg-white shadow-sm");
+    const card = element("article", "rounded-xl border-2 border-slate-300 bg-white shadow-sm");
     const summary = group.matches.reduce(
       (result, match) => {
         const wins = getGameWins(match);
@@ -297,7 +352,7 @@
     const isExpanded = expandedTeamIds.has(group.id);
     const summaryButton = element(
       "button",
-      "w-full rounded-xl p-4 text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500",
+      "w-full rounded-xl p-2 sm:p-4 text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500",
     );
     summaryButton.type = "button";
     summaryButton.setAttribute("aria-expanded", String(isExpanded));
@@ -307,10 +362,16 @@
     );
     const detailsId = `team-details-${group.id}`;
     summaryButton.setAttribute("aria-controls", detailsId);
-    summaryButton.append(makeMatchHeader(group));
+    const affordance = element(
+      "span",
+      isExpanded
+        ? "ml-1 h-0 w-0 shrink-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-slate-500"
+        : "ml-1 h-0 w-0 shrink-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-slate-500",
+    );
+    summaryButton.append(makeMatchHeader(group, affordance));
     const homeWon = summary.home > summary.away;
     const awayWon = summary.away > summary.home;
-    const teams = element("div", "grid grid-cols-12 items-center gap-1 py-2 sm:gap-2");
+    const teams = element("div", "grid min-w-0 flex-1 grid-cols-12 items-center gap-1 py-1 sm:gap-2 sm:py-2");
     const homeTeam = element("div", "col-span-5 flex min-w-0 items-center gap-1 text-left");
     homeTeam.append(
       element(
@@ -336,12 +397,7 @@
       ),
     );
     teams.append(homeTeam, teamScore, awayTeam);
-    const affordance = element(
-      "span",
-      "mt-3 flex items-center justify-center gap-1 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-500",
-      isExpanded ? "▲" : "▼",
-    );
-    summaryButton.append(teams, affordance);
+    summaryButton.append(teams);
 
     const details = element(
       "div",
@@ -351,11 +407,18 @@
     );
     details.id = detailsId;
     details.setAttribute("aria-hidden", String(!isExpanded));
-    const detailsContent = element(
+    const detailsContent = element("div", "min-h-0 overflow-hidden");
+    const detailsPanel = element(
       "div",
-      "min-h-0 overflow-hidden space-y-2 border-t border-dashed border-slate-200 px-4 pb-4 pt-3",
+      "space-y-0.5 border-t border-dashed border-slate-200 px-1 pb-1 pt-1 sm:space-y-2 sm:px-4 sm:pb-4 sm:pt-3",
     );
-    group.matches.forEach((match) => detailsContent.append(makeMatchCard(match, true)));
+    group.matches.forEach((match, index) => {
+      if (index > 0) {
+        detailsPanel.append(element("div", "mx-2 border-t border-slate-300", undefined));
+      }
+      detailsPanel.append(makeMatchCard(match, true));
+    });
+    detailsContent.append(detailsPanel);
     details.append(detailsContent);
     summaryButton.addEventListener("click", () => {
       const nowExpanded = summaryButton.getAttribute("aria-expanded") !== "true";
@@ -367,7 +430,11 @@
         "aria-label",
         nowExpanded ? "対戦スコアの詳細を閉じる" : `対戦スコアの詳細を表示 (${group.matches.length}試合)`,
       );
-      affordance.textContent = nowExpanded ? "▲" : "▼";
+      affordance.classList.toggle("border-t-[7px]", !nowExpanded);
+      affordance.classList.toggle("border-t-slate-500", !nowExpanded);
+      affordance.classList.toggle("border-t-0", nowExpanded);
+      affordance.classList.toggle("border-b-[7px]", nowExpanded);
+      affordance.classList.toggle("border-b-slate-500", nowExpanded);
       if (nowExpanded) {
         expandedTeamIds.add(group.id);
       } else {
@@ -433,6 +500,87 @@
     matchContainer.replaceChildren(fragment);
   }
 
+  function formatScheduleDate(date) {
+    const match = date.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    return match ? `${Number(match[2])}/${Number(match[3])}` : date;
+  }
+
+  function formatTournamentDate(date) {
+    const match = date.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    return match
+      ? `${match[1]}年${Number(match[2])}月${Number(match[3])}日`
+      : date;
+  }
+
+  function updateTournamentPeriod(matches) {
+    const dates = [...new Set(matches.map((match) => (match.date || "").trim()).filter(Boolean))]
+      .sort((left, right) => left.localeCompare(right, "ja"));
+    let period = "";
+    if (config && typeof config.tournamentPeriod === "string" && config.tournamentPeriod.trim()) {
+      period = config.tournamentPeriod.trim();
+    } else if (dates.length === 1) {
+      period = formatTournamentDate(dates[0]);
+    } else if (dates.length > 1) {
+      period = `${formatTournamentDate(dates[0])}〜${formatTournamentDate(dates[dates.length - 1])}`;
+    }
+    tournamentPeriod.textContent = period;
+    tournamentPeriod.hidden = !period;
+  }
+
+  function updateScheduleFilter(matches) {
+    const dates = [...new Set(matches.map((match) => (match.date || "").trim()).filter(Boolean))]
+      .sort((left, right) => left.localeCompare(right, "ja"));
+    if (!dates.includes(selectedScheduleDate)) {
+      selectedScheduleDate = "";
+    }
+
+    const options = dates.map((date) => ({
+      label: formatScheduleDate(date),
+      value: date,
+    }));
+    const existingButtons = [...scheduleFilter.querySelectorAll("button")];
+    const sameOptions = existingButtons.length === options.length
+      && existingButtons.every((button, index) => (
+        button.dataset.scheduleDate === options[index].value
+        && button.textContent === options[index].label
+      ));
+    if (sameOptions) {
+      existingButtons.forEach((button, index) => {
+        const selected = options[index].value === selectedScheduleDate;
+        button.className = `shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+          selected
+            ? "border-blue-700 bg-blue-700 text-white"
+            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
+        }`;
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      return;
+    }
+
+    const buttons = options.map(({ label, value }) => {
+      const selected = value === selectedScheduleDate;
+      const button = element(
+        "button",
+        `shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+          selected
+            ? "border-blue-700 bg-blue-700 text-white"
+            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
+        }`,
+        label,
+      );
+      button.type = "button";
+      button.dataset.scheduleDate = value;
+      button.setAttribute("aria-pressed", String(selected));
+      button.addEventListener("click", () => {
+        selectedScheduleDate = value;
+        updateScheduleFilter(allMatches);
+        renderSelectedMatches();
+      });
+      return button;
+    });
+    scheduleFilter.replaceChildren(...buttons);
+  }
+
   function updateCategoryFilter(matches) {
     const selectedCategory = categoryFilter.value;
     const categories = [...new Set(
@@ -444,12 +592,13 @@
     categoryFilter.value = categories.includes(selectedCategory) ? selectedCategory : "";
   }
 
-  function renderSelectedCategory() {
+  function renderSelectedMatches() {
     const selectedCategory = categoryFilter.value;
     renderMatches(
-      selectedCategory
-        ? allMatches.filter((match) => (match.category || "").trim() === selectedCategory)
-        : allMatches,
+      allMatches.filter((match) => (
+        (!selectedScheduleDate || (match.date || "").trim() === selectedScheduleDate)
+        && (!selectedCategory || (match.category || "").trim() === selectedCategory)
+      )),
     );
   }
 
@@ -487,8 +636,10 @@
       }
       const matches = readMatches(await response.text());
       allMatches = matches;
+      updateTournamentPeriod(allMatches);
+      updateScheduleFilter(allMatches);
       updateCategoryFilter(allMatches);
-      renderSelectedCategory();
+      renderSelectedMatches();
       hasLoadedData = true;
       lastUpdated.textContent = `最終更新: ${new Intl.DateTimeFormat("ja-JP", {
         hour: "2-digit",
@@ -514,7 +665,7 @@
     }
   }
 
-  categoryFilter.addEventListener("change", renderSelectedCategory);
+  categoryFilter.addEventListener("change", renderSelectedMatches);
   fetchMatchData();
   window.setInterval(fetchMatchData, REFRESH_INTERVAL);
 })();

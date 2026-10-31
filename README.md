@@ -2,6 +2,8 @@
 
 公開中のGoogleスプレッドシートCSVを読み込み、個人戦・団体戦のスコアを表示する静的サイトです。GitHub Pagesとブラウザーの`fetch`だけを使用し、GASや閲覧者のGoogleログインは必要ありません。
 
+トップページ: https://hmgch.github.io/b-ops-livescore/
+
 ## 大会一覧の表示設定
 
 サイトのルートURLには、大会ページへのリンク一覧を表示します。表示する大会は[`config.js`](./config.js)の`LIVESCORE_PORTAL_CONFIG.tournaments`で設定します。
@@ -32,10 +34,10 @@ CSVの1行目には列名を設定してください。サイトは`matchId`、`
 
 1. `tournaments` の下にURL用のID（半角英数字とハイフンを推奨）でフォルダーを作成します。例: `tournaments/2026-summer-cup/`
 2. [`tournaments/index.template.html`](./tournaments/index.template.html)をそのフォルダーの`index.html`としてコピーします。
-3. [`tournaments/config.template.js`](./tournaments/config.template.js)を同じフォルダーの`config.js`としてコピーし、`tournamentName`と`csvUrl`を設定します。
+3. [`tournaments/config.template.js`](./tournaments/config.template.js)を同じフォルダーの`config.js`としてコピーし、`tournamentName`、`venue`、`csvUrl`を設定します。`tournamentPeriod`は任意で、空欄の場合はCSVの`date`列から自動表示します。
 4. 変更を`main`／`master`にpushします。Actionsのデプロイ完了後、`https://<ユーザー名>.github.io/<リポジトリ名>/tournaments/2026-summer-cup/`で公開されます。
 
-大会ページは共通の[`app.js`](./app.js)を読み込むため、表示機能の更新は各大会ページに反映されます。大会データや大会名はそれぞれのフォルダーの`config.js`で独立して管理します。ルートの[`index.html`](./index.html)は大会一覧ページとして使用し、ルートの[`config.js`](./config.js)でリンク表示を管理します。
+大会ページは共通の[`app.js`](./app.js)を読み込むため、表示機能の更新は各大会ページに反映されます。大会データ、大会名、会場、期間はそれぞれのフォルダーの`config.js`で独立して管理します。大会期間を省略すると、CSVの`date`列から自動表示します。試合一覧上部の日程ボタンと種目フィルターは併用できます。ルートの[`index.html`](./index.html)は大会一覧ページとして使用し、ルートの[`config.js`](./config.js)でリンク表示を管理します。
 
 大会別の`config.js`も公開されるため、パスワードや非公開のスプレッドシートURLは記載しないでください。`csvUrl`には「ウェブに公開」したCSV URLを設定してください。
 
