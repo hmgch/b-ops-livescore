@@ -1,0 +1,82 @@
+import csv
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCORE_COLUMNS = (
+    "homeScore1",
+    "homeScore2",
+    "homeScore3",
+    "awayScore1",
+    "awayScore2",
+    "awayScore3",
+)
+
+
+class TournamentDataTests(unittest.TestCase):
+    def read_csv(self, path):
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
+            rows = list(reader)
+        self.assertTrue(reader.fieldnames)
+        self.assertEqual(len(reader.fieldnames), len(set(reader.fieldnames)))
+        self.assertTrue(rows)
+        return reader.fieldnames, rows
+
+    def test_tournament_pages_have_config_and_filter(self):
+        pages = (
+            ROOT / "tournaments" / "index.template.html",
+            ROOT / "tournaments" / "test-indiv" / "index.html",
+            ROOT / "tournaments" / "test-team" / "index.html",
+        )
+        for page in pages:
+            with self.subTest(page=page):
+                content = page.read_text(encoding="utf-8")
+                self.assertIn('id="category-filter"', content)
+                self.assertIn('<option value="">すべて</option>', content)
+                self.assertIn('src="../../app.js"', content)
+                self.assertIn('style="color: #E91E63">B</span>', content)
+
+    def test_individual_sample_has_categories_and_status(self):
+        headers, rows = self.read_csv(ROOT / "tournaments" / "test-indiv" / "matches.csv")
+        self.assertIn("category", headers)
+        self.assertIn("status", headers)
+        self.assertEqual(
+            {row["category"] for row in rows},
+            {"男子シングルス", "女子シングルス"},
+        )
+        self.assertTrue(all(not row["teamMatchId"] for row in rows))
+
+    def test_team_sample_uses_one_number_per_team_match_and_has_scores(self):
+        headers, rows = self.read_csv(ROOT / "tournaments" / "test-team" / "matches.csv")
+        self.assertNotIn("status", headers)
+        grouped = {}
+        for row in rows:
+            grouped.setdefault(row["teamMatchId"], []).append(row)
+            self.assertTrue(row["teamMatchId"])
+            self.assertTrue(all(row[column] for column in SCORE_COLUMNS if column.endswith("1")))
+
+        self.assertEqual(len(grouped), 2)
+        for team_match_id, matches in grouped.items():
+            with self.subTest(team_match_id=team_match_id):
+                self.assertEqual(len(matches), 3)
+                self.assertEqual(len({match["matchNumber"] for match in matches}), 1)
+
+
+class ScoreLayoutTests(unittest.TestCase):
+    def test_point_score_rows_cannot_wrap_on_narrow_screens(self):
+        app = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn("flex flex-nowrap items-center justify-center whitespace-nowrap", app)
+        self.assertIn('scoreRow.style.whiteSpace = "nowrap";', app)
+        self.assertIn('element("span", "shrink-0", homeScore || "-")', app)
+        self.assertIn('element("span", "shrink-0", awayScore || "-")', app)
+
+    def test_point_score_panel_does_not_expand_to_fill_available_width(self):
+        app = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn("w-fit min-w-[4rem] flex-none", app)
+        self.assertNotIn("min-w-0 flex-1 rounded-lg border border-slate-100 bg-slate-50", app)
+
+
+if __name__ == "__main__":
+    unittest.main()

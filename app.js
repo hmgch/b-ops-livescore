@@ -267,7 +267,7 @@
     scoreArea.append(element("span", homeWinsClass, hasScore ? String(home) : "-"));
     const scoreList = element(
       "div",
-      `min-w-0 flex-1 rounded-lg border border-slate-100 bg-slate-50 text-center shadow-inner ${
+      `w-fit min-w-[4rem] flex-none rounded-lg border border-slate-100 bg-slate-50 text-center shadow-inner sm:min-w-[4.5rem] ${
         isTeamMatch ? "py-0 sm:py-1" : "py-1"
       }`,
     );
@@ -285,15 +285,19 @@
           (nextGame) => nextGame <= 3
             && (getScore(match, "home", nextGame) !== "" || getScore(match, "away", nextGame) !== ""),
         );
-        scoreList.append(
-          element(
-            "div",
-            `whitespace-nowrap px-1 text-center font-bold text-slate-800 ${
-              isTeamMatch ? "py-0 text-[11px] leading-[1.1] sm:py-0.5 sm:text-xs" : "py-0.5 text-xs"
-            } sm:px-2 ${isLastGame ? "" : "border-b border-slate-100"}`,
-            `${homeScore || "-"} - ${awayScore || "-"}`,
-          ),
+        const scoreRow = element(
+          "div",
+          `flex flex-nowrap items-center justify-center whitespace-nowrap px-1 text-xs font-bold text-slate-800 ${
+            isTeamMatch ? "py-0 text-[11px] leading-[1.1] sm:py-0.5 sm:text-xs" : "py-0.5"
+          } sm:px-2 ${isLastGame ? "" : "border-b border-slate-100"}`,
         );
+        scoreRow.style.whiteSpace = "nowrap";
+        scoreRow.append(
+          element("span", "shrink-0", homeScore || "-"),
+          element("span", "shrink-0 px-1", "-"),
+          element("span", "shrink-0", awayScore || "-"),
+        );
+        scoreList.append(scoreRow);
       }
     } else {
       scoreList.append(
