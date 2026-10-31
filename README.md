@@ -26,7 +26,7 @@
 
 各大会の試合データは個別のGoogleスプレッドシートCSVで管理します。スプレッドシートで **ファイル > 共有 > ウェブに公開** を選び、対象シートをCSV形式で公開した後、発行されたURLをその大会フォルダー内の`config.js`の`csvUrl`に設定してください。設定ファイルと公開CSVは誰でも閲覧できます。パスワードや非公開のスプレッドシートURLは記載しないでください。
 
-CSVの1行目には列名を設定してください。サイトは`matchId`、`teamMatchId`、`matchNumber`、`date`、`category`、`round`、`court`、`homeTeam`、`awayTeam`、`tieOrder`、`homePlayer`、`awayPlayer`、`homeClub`、`awayClub`、`homeScore1`〜`homeScore3`、`awayScore1`〜`awayScore3`、`status`を利用します。個人戦では`teamMatchId`を空欄にし、団体戦では同じチーム対戦の各行に共通の`teamMatchId`と`matchNumber`を設定してください。団体戦の`matchNumber`は選手間の各対戦ではなく、チーム同士の対戦に対して1つの番号を付けます。個人戦は`status`に`進行中`または`終了`を指定できます。団体戦では全対戦のスコアを入力し、`status`列は不要です。
+CSVの1行目には列名を設定してください。共通列は`matchId`、`teamMatchId`、`matchNumber`、`date`、`category`、`round`、`court`、`homePlayer`、`awayPlayer`、`homeScore1`〜`homeScore3`、`awayScore1`〜`awayScore3`です。団体戦ではさらに`homeTeam`、`awayTeam`、`tieOrder`を使用します。`homeClub`、`awayClub`は個人戦の所属表示用の任意列です。個人戦では`teamMatchId`を空欄にし、`status`に`進行中`または`終了`を指定できます。団体戦では同じチーム対戦の各行に共通の`teamMatchId`と`matchNumber`を設定してください。団体戦の`matchNumber`は選手間の各対戦ではなく、チーム同士の対戦に対して1つの番号を付け、全対戦のスコアを入力します。団体戦では`homeClub`、`awayClub`、`status`列は不要です。
 
 ## 大会ごとにサイトを分ける
 

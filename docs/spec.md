@@ -46,7 +46,7 @@
 * `homeTeam` / `awayTeam`: 団体戦のチーム名
 * `tieOrder`: 団体戦のオーダー (例: `S1`, `D1`)
 * `homePlayer` / `awayPlayer`: 選手名
-* `homeClub` / `awayClub`: 所属
+* `homeClub` / `awayClub`: 個人戦の所属表示（任意列。団体戦では不要）
 * `homeScore1`〜`3` / `awayScore1`〜`3`: 各ゲームのスコア
 * `status`: 個人戦のステータス (`進行中`, `終了`, または空欄)。団体戦では不要。
 

@@ -81,20 +81,28 @@ class TournamentDataTests(unittest.TestCase):
         )
         self.assertTrue(all(not row["teamMatchId"] for row in rows))
 
-    def test_team_sample_uses_one_number_per_team_match_and_has_scores(self):
-        headers, rows = self.read_csv(ROOT / "tournaments" / "test-team" / "matches.csv")
-        self.assertNotIn("status", headers)
-        grouped = {}
-        for row in rows:
-            grouped.setdefault(row["teamMatchId"], []).append(row)
-            self.assertTrue(row["teamMatchId"])
-            self.assertTrue(all(row[column] for column in SCORE_COLUMNS if column.endswith("1")))
+    def test_team_samples_omit_club_columns_and_use_one_number_per_team_match(self):
+        for tournament_id in ("test-team", "ct-team"):
+            headers, rows = self.read_csv(
+                ROOT / "tournaments" / tournament_id / "matches.csv"
+            )
+            with self.subTest(tournament_id=tournament_id):
+                self.assertNotIn("homeClub", headers)
+                self.assertNotIn("awayClub", headers)
+                self.assertNotIn("status", headers)
+                grouped = {}
+                for row in rows:
+                    grouped.setdefault(row["teamMatchId"], []).append(row)
+                    self.assertTrue(row["teamMatchId"])
+                    self.assertTrue(
+                        all(row[column] for column in SCORE_COLUMNS if column.endswith("1"))
+                    )
 
-        self.assertEqual(len(grouped), 2)
-        for team_match_id, matches in grouped.items():
-            with self.subTest(team_match_id=team_match_id):
-                self.assertEqual(len(matches), 3)
-                self.assertEqual(len({match["matchNumber"] for match in matches}), 1)
+                self.assertEqual(len(grouped), 2)
+                for team_match_id, matches in grouped.items():
+                    with self.subTest(team_match_id=team_match_id):
+                        self.assertEqual(len(matches), 3)
+                        self.assertEqual(len({match["matchNumber"] for match in matches}), 1)
 
 
 class ScoreLayoutTests(unittest.TestCase):
