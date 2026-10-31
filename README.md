@@ -41,7 +41,7 @@ CSVの1行目には列名を設定してください。サイトは`matchId`、`
 
 大会別の`config.js`も公開されるため、パスワードや非公開のスプレッドシートURLは記載しないでください。`csvUrl`には「ウェブに公開」したCSV URLを設定してください。
 
-テスト用として、[個人戦テスト大会](./tournaments/test-indiv/)（`test-indiv`）と[団体戦テスト大会](./tournaments/test-team/)（`test-team`）を用意しています。両大会は初期設定で一覧に表示されます。表示・非表示を切り替える場合はルートの`config.js`にある該当大会の`visible`を変更してください。各大会ページは同じフォルダーの`matches.csv`を読み込みます。公開CSVに切り替える場合は、それぞれの大会フォルダーの`config.js`にある`csvUrl`を変更してください。
+テスト用として、[個人戦テスト大会](./tournaments/test-indiv/)（`test-indiv`）と[団体戦テスト大会](./tournaments/test-team/)（`test-team`）、クライアントとの結合テスト用として[個人戦結合テスト](./tournaments/ct-indiv/)（`ct-indiv`）と[団体戦結合テスト](./tournaments/ct-team/)（`ct-team`）を用意しています。初期設定ではすべて大会一覧に表示されます。結合テストページは各大会フォルダーの`config.js`に設定した公開CSVを読み込みます。表示・非表示はルートの`config.js`にある該当大会の`visible`で切り替えられます。
 
 ## GitHub Pagesの有効化
 

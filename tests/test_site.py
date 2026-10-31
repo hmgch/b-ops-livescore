@@ -29,6 +29,8 @@ class TournamentDataTests(unittest.TestCase):
             ROOT / "tournaments" / "index.template.html",
             ROOT / "tournaments" / "test-indiv" / "index.html",
             ROOT / "tournaments" / "test-team" / "index.html",
+            ROOT / "tournaments" / "ct-indiv" / "index.html",
+            ROOT / "tournaments" / "ct-team" / "index.html",
         )
         for page in pages:
             with self.subTest(page=page):
@@ -52,6 +54,22 @@ class TournamentDataTests(unittest.TestCase):
                     )
                 self.assertIn('src="../../app.js"', content)
                 self.assertIn('style="color: #E91E63">B</span>', content)
+
+    def test_integration_pages_use_matching_config_and_csv(self):
+        for tournament_id, tournament_type in (
+            ("ct-indiv", "個人戦"),
+            ("ct-team", "団体戦"),
+        ):
+            with self.subTest(tournament_id=tournament_id):
+                directory = ROOT / "tournaments" / tournament_id
+                config = (directory / "config.js").read_text(encoding="utf-8")
+                self.assertIn(f'tournamentName: "{tournament_type}結合テスト"', config)
+                self.assertRegex(
+                    config,
+                    r'csvUrl: "https://docs\.google\.com/spreadsheets/d/e/[^"]+/pub\?',
+                )
+                self.assertIn("output=csv", config)
+                self.assertTrue((directory / "matches.csv").is_file())
 
     def test_individual_sample_has_categories_and_status(self):
         headers, rows = self.read_csv(ROOT / "tournaments" / "test-indiv" / "matches.csv")
