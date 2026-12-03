@@ -5,6 +5,7 @@
   const matchContainer = document.getElementById("match-container");
   const refreshIntervalSelect = document.getElementById("refresh-interval");
   const scheduleFilter = document.getElementById("schedule-filter");
+  const includeFinishedFilter = document.getElementById("include-finished-filter");
   const categoryFilter = document.getElementById("category-filter");
   const siteTitle = document.getElementById("site-title");
   const tournamentPeriod = document.getElementById("tournament-period");
@@ -222,7 +223,7 @@
     }
 
     const { home, away, hasScore } = getGameWins(match);
-    const finished = hasScore && (isTeamMatch || match.status === "終了");
+    const finished = hasScore && (home >= 2 || away >= 2);
     const content = element(
       "div",
       `grid grid-cols-12 items-center gap-1 sm:gap-2 ${isTeamMatch ? "py-0" : "py-1"}`,
@@ -536,54 +537,13 @@
     const dates = [...new Set(matches.map((match) => (match.date || "").trim()).filter(Boolean))]
       .sort((left, right) => left.localeCompare(right, "ja"));
     if (!dates.includes(selectedScheduleDate)) {
-      selectedScheduleDate = "";
+      selectedScheduleDate = dates[0] || "";
     }
 
-    const options = dates.map((date) => ({
-      label: formatScheduleDate(date),
-      value: date,
-    }));
-    const existingButtons = [...scheduleFilter.querySelectorAll("button")];
-    const sameOptions = existingButtons.length === options.length
-      && existingButtons.every((button, index) => (
-        button.dataset.scheduleDate === options[index].value
-        && button.textContent === options[index].label
-      ));
-    if (sameOptions) {
-      existingButtons.forEach((button, index) => {
-        const selected = options[index].value === selectedScheduleDate;
-        button.className = `shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-          selected
-            ? "border-blue-700 bg-blue-700 text-white"
-            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
-        }`;
-        button.setAttribute("aria-pressed", String(selected));
-      });
-      return;
-    }
-
-    const buttons = options.map(({ label, value }) => {
-      const selected = value === selectedScheduleDate;
-      const button = element(
-        "button",
-        `shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-          selected
-            ? "border-blue-700 bg-blue-700 text-white"
-            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
-        }`,
-        label,
-      );
-      button.type = "button";
-      button.dataset.scheduleDate = value;
-      button.setAttribute("aria-pressed", String(selected));
-      button.addEventListener("click", () => {
-        selectedScheduleDate = value;
-        updateScheduleFilter(allMatches);
-        renderSelectedMatches();
-      });
-      return button;
-    });
-    scheduleFilter.replaceChildren(...buttons);
+    scheduleFilter.replaceChildren(
+      ...dates.map((date) => new Option(formatScheduleDate(date), date)),
+    );
+    scheduleFilter.value = selectedScheduleDate;
   }
 
   function updateCategoryFilter(matches) {
@@ -599,10 +559,34 @@
 
   function renderSelectedMatches() {
     const selectedCategory = categoryFilter.value;
+    const teamSetCounts = new Map();
+    allMatches.forEach((match) => {
+      const teamMatchId = (match.teamMatchId || "").trim();
+      if (!teamMatchId) {
+        return;
+      }
+      const setCounts = teamSetCounts.get(teamMatchId) || { home: 0, away: 0 };
+      const wins = getGameWins(match);
+      if (wins.hasScore && wins.home > wins.away) {
+        setCounts.home += 1;
+      } else if (wins.hasScore && wins.away > wins.home) {
+        setCounts.away += 1;
+      }
+      teamSetCounts.set(teamMatchId, setCounts);
+    });
+    const isFinished = (match) => {
+      const teamMatchId = (match.teamMatchId || "").trim();
+      const counts = teamMatchId
+        ? teamSetCounts.get(teamMatchId)
+        : getGameWins(match);
+      return counts ? counts.home >= 2 || counts.away >= 2 : false;
+    };
+
     renderMatches(
       allMatches.filter((match) => (
         (!selectedScheduleDate || (match.date || "").trim() === selectedScheduleDate)
         && (!selectedCategory || (match.category || "").trim() === selectedCategory)
+        && (includeFinishedFilter.checked || !isFinished(match))
       )),
     );
   }
@@ -683,6 +667,11 @@
   }
 
   categoryFilter.addEventListener("change", renderSelectedMatches);
+  scheduleFilter.addEventListener("change", () => {
+    selectedScheduleDate = scheduleFilter.value;
+    renderSelectedMatches();
+  });
+  includeFinishedFilter.addEventListener("change", renderSelectedMatches);
   refreshIntervalSelect.addEventListener("change", updateRefreshInterval);
   fetchMatchData();
   updateRefreshInterval();

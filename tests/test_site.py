@@ -36,6 +36,21 @@ class TournamentDataTests(unittest.TestCase):
             with self.subTest(page=page):
                 content = page.read_text(encoding="utf-8")
                 self.assertIn('id="category-filter"', content)
+                self.assertIn('id="include-finished-filter"', content)
+                self.assertIn("終了済みも表示", content)
+                self.assertIn('class="mb-4 flex items-center gap-2 px-2"', content)
+                self.assertIn('aria-label="種目"', content)
+                self.assertIn('<select\n          id="schedule-filter"', content)
+                self.assertNotIn(">大会スケジュール</p>", content)
+                self.assertNotIn(">種目</label>", content)
+                self.assertLess(
+                    content.index('id="schedule-filter"'),
+                    content.index('id="include-finished-filter"'),
+                )
+                self.assertLess(
+                    content.index('id="include-finished-filter"'),
+                    content.index('id="category-filter"'),
+                )
                 self.assertIn('<option value="">すべて</option>', content)
                 self.assertEqual(content.count('id="refresh-interval"'), 1)
                 for interval, label in (
@@ -126,6 +141,19 @@ class RefreshIntervalTests(unittest.TestCase):
         self.assertIn("window.clearInterval(refreshTimerId)", app)
         self.assertIn("if (interval > 0)", app)
         self.assertIn("window.setInterval(fetchMatchData, interval)", app)
+
+
+class FinishedMatchFilterTests(unittest.TestCase):
+    def test_finished_filter_handles_individual_and_team_matches(self):
+        app = (ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn('includeFinishedFilter.addEventListener("change", renderSelectedMatches)', app)
+        self.assertIn("includeFinishedFilter.checked || !isFinished(match)", app)
+        self.assertIn("const teamSetCounts = new Map()", app)
+        self.assertIn("return counts ? counts.home >= 2 || counts.away >= 2 : false", app)
+        self.assertNotIn('match.status !== "終了"', app)
+        self.assertIn("const finished = hasScore && (home >= 2 || away >= 2)", app)
+        self.assertIn("selectedScheduleDate = dates[0] || \"\"", app)
+        self.assertIn('scheduleFilter.addEventListener("change"', app)
 
 
 if __name__ == "__main__":

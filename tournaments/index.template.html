@@ -70,22 +70,27 @@
           </div>
         </div>
       </header>
-      <div class="mb-4 flex items-end justify-between gap-3 px-2">
-        <div class="min-w-0 flex-1">
-          <p class="mb-1 text-xs font-semibold text-slate-600">大会スケジュール</p>
-          <div id="schedule-filter" class="flex gap-2 overflow-x-auto pb-1" aria-label="大会スケジュール"></div>
-        </div>
-        <div class="w-32 shrink-0">
-          <label for="category-filter" class="mb-1 block text-xs font-semibold text-slate-600">
-            種目
-          </label>
-          <select
-            id="category-filter"
-            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">すべて</option>
-          </select>
-        </div>
+      <div class="mb-4 flex items-center gap-2 px-2">
+        <select
+          id="schedule-filter"
+          class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          aria-label="大会スケジュール"
+        ></select>
+        <label for="include-finished-filter" class="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs leading-tight text-slate-700">
+          <input
+            id="include-finished-filter"
+            type="checkbox"
+            class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700 focus:ring-2 focus:ring-blue-500"
+          />
+          終了済みも表示
+        </label>
+        <select
+          id="category-filter"
+          aria-label="種目"
+          class="w-32 shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">すべて</option>
+        </select>
       </div>
       <section
         id="match-container"
