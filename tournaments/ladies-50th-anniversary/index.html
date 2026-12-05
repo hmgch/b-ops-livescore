@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta
+      name="description"
+      content="三重県レディース創立50周年記念大会の試合結果と進行状況をお知らせします。"
+    />
+    <title>三重県レディース創立50周年記念大会 | 試合結果・速報</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8fafc;
+      }
+    </style>
+    <script src="./config.js"></script>
+    <script src="../../app.js" defer></script>
+  </head>
+  <body class="min-h-screen p-2 sm:p-4">
+    <main class="mx-auto max-w-4xl">
+      <header class="mb-5">
+        <div class="mb-4 text-center">
+          <div class="inline-flex items-baseline font-extrabold leading-none tracking-tight" aria-label="B-Ops">
+            <span class="text-3xl" style="color: #E91E63">B</span><span class="text-3xl text-slate-900">-Ops</span>
+          </div>
+        </div>
+        <div class="flex items-start justify-between gap-3 px-2">
+          <div class="min-w-0">
+            <h1 class="text-lg font-bold text-slate-800">
+              <span id="site-title">試合結果・速報</span>
+            </h1>
+            <p id="tournament-period" class="mt-1 text-xs text-slate-600" hidden></p>
+            <p id="tournament-venue" class="mt-0.5 text-xs text-slate-600" hidden></p>
+          </div>
+          <div class="shrink-0 text-right">
+            <div class="flex items-center justify-end gap-2">
+              <span
+                id="status-dot"
+                class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400"
+                aria-hidden="true"
+              ></span>
+              <p id="last-updated" class="text-xs text-slate-500" aria-live="polite">
+                読み込み中...
+              </p>
+            </div>
+            <label for="refresh-interval" class="sr-only">自動更新間隔</label>
+            <select
+              id="refresh-interval"
+              class="mt-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              aria-label="自動更新間隔"
+            >
+              <option value="0" selected>オフ</option>
+              <option value="60000">1分</option>
+              <option value="300000">5分</option>
+              <option value="600000">10分</option>
+              <option value="900000">15分</option>
+              <option value="1800000">30分</option>
+              <option value="3600000">1時間</option>
+            </select>
+            <p id="connection-message" class="mt-1 text-xs text-amber-700" role="status"></p>
+          </div>
+        </div>
+      </header>
+      <div class="mb-4 flex items-center gap-2 px-2">
+        <select
+          id="schedule-filter"
+          class="w-24 shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          aria-label="大会スケジュール"
+        ></select>
+        <label for="include-finished-filter" class="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs leading-tight text-slate-700">
+          <input
+            id="include-finished-filter"
+            type="checkbox"
+            class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700 focus:ring-2 focus:ring-blue-500"
+          />
+          終了済みも表示
+        </label>
+        <select
+          id="category-filter"
+          aria-label="種目"
+          class="ml-auto w-[10.4rem] shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">すべて</option>
+        </select>
+      </div>
+      <section
+        id="match-container"
+        class="space-y-3"
+        aria-label="試合一覧"
+      >
+        <div
+          class="flex animate-pulse items-center justify-between rounded-xl border border-slate-100 bg-white p-4 shadow-sm"
+          aria-label="試合データを読み込んでいます"
+        >
+          <div class="h-10 w-1/3 rounded bg-slate-200"></div>
+          <div class="h-8 w-1/4 rounded bg-slate-200"></div>
+          <div class="h-10 w-1/3 rounded bg-slate-200"></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

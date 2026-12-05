@@ -31,6 +31,7 @@ class TournamentDataTests(unittest.TestCase):
             ROOT / "tournaments" / "test-team" / "index.html",
             ROOT / "tournaments" / "ct-indiv" / "index.html",
             ROOT / "tournaments" / "ct-team" / "index.html",
+            ROOT / "tournaments" / "ladies-50th-anniversary" / "index.html",
         )
         for page in pages:
             with self.subTest(page=page):
@@ -71,6 +72,21 @@ class TournamentDataTests(unittest.TestCase):
                     )
                 self.assertIn('src="../../app.js"', content)
                 self.assertIn('style="color: #E91E63">B</span>', content)
+
+    def test_ladies_50th_anniversary_tournament_is_listed_and_configured(self):
+        portal = (ROOT / "config.js").read_text(encoding="utf-8")
+        tournament = ROOT / "tournaments" / "ladies-50th-anniversary"
+        config = (tournament / "config.js").read_text(encoding="utf-8")
+
+        self.assertIn('id: "ladies-50th-anniversary"', portal)
+        self.assertIn('name: "三重県レディース創立50周年記念大会"', portal)
+        self.assertIn('tournamentName: "三重県レディース創立50周年記念大会"', config)
+        self.assertIn(
+            "https://docs.google.com/spreadsheets/d/e/"
+            "2PACX-1vTOgkQnm3DA9KIQdwrpcPX1mNcNydLAkQ8PWQu_QRWX1TAvz-p1p5uTK3l3"
+            "Pem3lNwjOTZc_ypLQY6b/pub?gid=820125409&single=true&output=csv",
+            config,
+        )
 
     def test_integration_pages_use_matching_config_and_csv(self):
         for tournament_id, tournament_type in (

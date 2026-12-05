@@ -20,5 +20,10 @@ window.LIVESCORE_PORTAL_CONFIG = {
       name: "団体戦結合テスト",
       visible: true,
     },
+    {
+      id: "ladies-50th-anniversary",
+      name: "三重県レディース創立50周年記念大会",
+      visible: true,
+    },
   ],
 };
