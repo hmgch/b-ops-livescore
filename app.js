@@ -151,7 +151,7 @@
     return { home, away, hasScore };
   }
 
-  function makeMatchHeader(match, affordance = null) {
+  function makeMatchHeader(match, affordance = null, finished = false) {
     const header = element(
       "div",
       "mb-2 flex items-center justify-between gap-2 border-b border-slate-50 pb-1 text-xs",
@@ -176,24 +176,39 @@
       roundBadge.title = `ラウンド: ${match.round}`;
       labels.append(roundBadge);
     }
+    const rightLabels = element("div", "ml-auto flex shrink-0 items-center gap-2");
+    if (finished) {
+      const finishedBadge = element(
+        "span",
+        "rounded-md border px-2 py-0.5 text-xs font-semibold text-white",
+        "試合終了",
+      );
+      finishedBadge.style.backgroundColor = "#E91E63";
+      finishedBadge.style.borderColor = "#E91E63";
+      rightLabels.append(finishedBadge);
+    }
+
     const court = (match.court || "").trim();
     const courtBadge = element(
       "span",
-      "ml-auto rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600",
+      "rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600",
       court ? (court.endsWith("コート") ? court : `${court}コート`) : "未定",
     );
     if (court) {
       courtBadge.title = `コート: ${court}`;
     }
-    labels.append(courtBadge);
+    rightLabels.append(courtBadge);
     if (affordance) {
-      labels.append(affordance);
+      rightLabels.append(affordance);
     }
+    labels.append(rightLabels);
     header.append(labels);
     return header;
   }
 
   function makeMatchCard(match, isTeamMatch = false) {
+    const { home, away, hasScore } = getGameWins(match);
+    const finished = hasScore && (home >= 2 || away >= 2);
     const card = element(
       "article",
       isTeamMatch
@@ -219,11 +234,9 @@
       header.append(labels);
       card.append(header);
     } else {
-      card.append(makeMatchHeader(match));
+      card.append(makeMatchHeader(match, null, finished));
     }
 
-    const { home, away, hasScore } = getGameWins(match);
-    const finished = hasScore && (home >= 2 || away >= 2);
     const content = element(
       "div",
       `grid grid-cols-12 items-center gap-1 sm:gap-2 ${isTeamMatch ? "py-0" : "py-1"}`,
@@ -355,6 +368,7 @@
       },
       { home: 0, away: 0 },
     );
+    const finished = summary.home >= 2 || summary.away >= 2;
     const isExpanded = expandedTeamIds.has(group.id);
     const summaryButton = element(
       "button",
@@ -374,7 +388,7 @@
         ? "ml-1 h-0 w-0 shrink-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-slate-500"
         : "ml-1 h-0 w-0 shrink-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-slate-500",
     );
-    summaryButton.append(makeMatchHeader(group, affordance));
+    summaryButton.append(makeMatchHeader(group, affordance, finished));
     const homeWon = summary.home > summary.away;
     const awayWon = summary.away > summary.home;
     const teams = element("div", "grid min-w-0 flex-1 grid-cols-12 items-center gap-1 py-1 sm:gap-2 sm:py-2");

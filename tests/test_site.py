@@ -41,6 +41,8 @@ class TournamentDataTests(unittest.TestCase):
                 self.assertIn('class="mb-4 flex items-center gap-2 px-2"', content)
                 self.assertIn('aria-label="種目"', content)
                 self.assertIn('<select\n          id="schedule-filter"', content)
+                self.assertIn('class="w-24 shrink-0 rounded-lg border', content)
+                self.assertIn('class="ml-auto w-[10.4rem] shrink-0 rounded-lg border', content)
                 self.assertNotIn(">大会スケジュール</p>", content)
                 self.assertNotIn(">種目</label>", content)
                 self.assertLess(
@@ -152,6 +154,15 @@ class FinishedMatchFilterTests(unittest.TestCase):
         self.assertIn("return counts ? counts.home >= 2 || counts.away >= 2 : false", app)
         self.assertNotIn('match.status !== "終了"', app)
         self.assertIn("const finished = hasScore && (home >= 2 || away >= 2)", app)
+        self.assertIn('element(\n        "span",\n        "rounded-md border px-2 py-0.5 text-xs font-semibold text-white",\n        "試合終了",', app)
+        self.assertIn('finishedBadge.style.backgroundColor = "#E91E63"', app)
+        self.assertIn(
+            '"rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 '
+            'text-xs font-semibold text-slate-600",\n        match.round,',
+            app,
+        )
+        self.assertIn("makeMatchHeader(match, null, finished)", app)
+        self.assertIn("makeMatchHeader(group, affordance, finished)", app)
         self.assertIn("selectedScheduleDate = dates[0] || \"\"", app)
         self.assertIn('scheduleFilter.addEventListener("change"', app)
 
