@@ -632,8 +632,13 @@
     }
 
     refreshInProgress = true;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(config.csvUrl.trim(), { cache: "no-store" });
+      const response = await fetch(config.csvUrl.trim(), {
+        cache: "no-store",
+        signal: controller.signal,
+      });
       if (!response.ok) {
         throw new Error(`CSVの取得に失敗しました (HTTP ${response.status})`);
       }
@@ -664,19 +669,23 @@
         );
       }
     } finally {
+      window.clearTimeout(timeoutId);
       refreshInProgress = false;
     }
   }
 
   function updateRefreshInterval() {
     if (refreshTimerId !== null) {
-      window.clearInterval(refreshTimerId);
+      window.clearTimeout(refreshTimerId);
       refreshTimerId = null;
     }
 
     const interval = Number(refreshIntervalSelect.value);
-    if (interval > 0) {
-      refreshTimerId = window.setInterval(fetchMatchData, interval);
+    if (interval > 0 && !document.hidden) {
+      refreshTimerId = window.setTimeout(() => {
+        refreshTimerId = null;
+        fetchMatchData().finally(updateRefreshInterval);
+      }, interval);
     }
   }
 
@@ -687,6 +696,16 @@
   });
   includeFinishedFilter.addEventListener("change", renderSelectedMatches);
   refreshIntervalSelect.addEventListener("change", updateRefreshInterval);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (refreshTimerId !== null) {
+        window.clearTimeout(refreshTimerId);
+        refreshTimerId = null;
+      }
+    } else {
+      fetchMatchData().finally(updateRefreshInterval);
+    }
+  });
   fetchMatchData();
   updateRefreshInterval();
 })();

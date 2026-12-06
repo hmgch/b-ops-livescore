@@ -156,9 +156,12 @@ class RefreshIntervalTests(unittest.TestCase):
     def test_refresh_interval_can_be_disabled_or_changed(self):
         app = (ROOT / "app.js").read_text(encoding="utf-8")
         self.assertIn("refreshIntervalSelect.addEventListener(\"change\", updateRefreshInterval)", app)
-        self.assertIn("window.clearInterval(refreshTimerId)", app)
-        self.assertIn("if (interval > 0)", app)
-        self.assertIn("window.setInterval(fetchMatchData, interval)", app)
+        self.assertIn("window.clearTimeout(refreshTimerId)", app)
+        self.assertIn("interval > 0", app)
+        self.assertIn("window.setTimeout(", app)
+        self.assertIn("fetchMatchData().finally(updateRefreshInterval)", app)
+        self.assertIn("document.addEventListener(\"visibilitychange\"", app)
+        self.assertIn("signal: controller.signal", app)
 
 
 class FinishedMatchFilterTests(unittest.TestCase):
