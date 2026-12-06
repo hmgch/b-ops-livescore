@@ -162,6 +162,8 @@ class RefreshIntervalTests(unittest.TestCase):
         self.assertIn("fetchMatchData().finally(updateRefreshInterval)", app)
         self.assertIn("document.addEventListener(\"visibilitychange\"", app)
         self.assertIn("signal: controller.signal", app)
+        self.assertIn("buildFreshCsvUrl(config.csvUrl.trim())", app)
+        self.assertIn("url.searchParams.set(\"_livescore\"", app)
 
 
 class FinishedMatchFilterTests(unittest.TestCase):

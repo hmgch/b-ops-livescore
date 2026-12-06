@@ -612,6 +612,12 @@
       : "inline-block h-2.5 w-2.5 rounded-full bg-amber-400";
   }
 
+  function buildFreshCsvUrl(csvUrl) {
+    const url = new URL(csvUrl, window.location.href);
+    url.searchParams.set("_livescore", `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    return url.href;
+  }
+
   async function fetchMatchData() {
     if (refreshInProgress) {
       return;
@@ -635,7 +641,7 @@
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(config.csvUrl.trim(), {
+      const response = await fetch(buildFreshCsvUrl(config.csvUrl.trim()), {
         cache: "no-store",
         signal: controller.signal,
       });
