@@ -26,6 +26,10 @@
 
 各大会の試合データは個別のGoogleスプレッドシートCSVで管理します。スプレッドシートで **ファイル > 共有 > ウェブに公開** を選び、対象シートをCSV形式で公開した後、発行されたURLをその大会フォルダー内の`config.js`の`csvUrl`に設定してください。設定ファイルと公開CSVは誰でも閲覧できます。パスワードや非公開のスプレッドシートURLは記載しないでください。
 
+## 管理台帳による大会の公開制御
+
+大会ページの`config.js`には、管理台帳の`tournamentId`と公開されたGASの`managementApiUrl`を設定します。ページ読み込み時と自動更新時にGASの`getIsActive`を確認し、`isActive`が`false`の場合は試合データを取得せず「この大会は現在公開されていません。」と表示します。公開状態を確認できない場合もスコアは表示せず、確認エラーを表示します。`tournamentId`はURL用の大会IDとは別の場合があるため、管理台帳の値をそのまま設定してください。
+
 CSVの1行目には列名を設定してください。共通列は`matchId`、`teamMatchId`、`matchNumber`、`date`、`category`、`round`、`court`、`homePlayer`、`awayPlayer`、`homeScore1`〜`homeScore3`、`awayScore1`〜`awayScore3`です。団体戦ではさらに`homeTeam`、`awayTeam`、`tieOrder`を使用します。`homeClub`、`awayClub`は個人戦の所属表示用の任意列です。個人戦では`teamMatchId`を空欄にします。終了判定は個人戦・団体戦ともスコアのカウントで行い、`status`列は使用しません。団体戦では同じチーム対戦の各行に共通の`teamMatchId`と`matchNumber`を設定してください。団体戦の`matchNumber`は選手間の各対戦ではなく、チーム同士の対戦に対して1つの番号を付け、全対戦のスコアを入力します。団体戦では`homeClub`、`awayClub`、`status`列は不要です。
 
 ## 大会ごとにサイトを分ける
@@ -34,7 +38,7 @@ CSVの1行目には列名を設定してください。共通列は`matchId`、`
 
 1. `tournaments` の下にURL用のID（半角英数字とハイフンを推奨）でフォルダーを作成します。例: `tournaments/2026-summer-cup/`
 2. [`tournaments/index.template.html`](./tournaments/index.template.html)をそのフォルダーの`index.html`としてコピーします。
-3. [`tournaments/config.template.js`](./tournaments/config.template.js)を同じフォルダーの`config.js`としてコピーし、`tournamentName`、`venue`、`csvUrl`を設定します。`tournamentPeriod`は任意で、空欄の場合はCSVの`date`列から自動表示します。
+3. [`tournaments/config.template.js`](./tournaments/config.template.js)を同じフォルダーの`config.js`としてコピーし、`tournamentName`、`venue`、`csvUrl`、管理台帳の`tournamentId`を設定します。`tournamentPeriod`は任意で、空欄の場合はCSVの`date`列から自動表示します。
 4. 変更を`main`／`master`にpushします。Actionsのデプロイ完了後、`https://<ユーザー名>.github.io/<リポジトリ名>/tournaments/2026-summer-cup/`で公開されます。
 
 大会ページは共通の[`app.js`](./app.js)を読み込むため、表示機能の更新は各大会ページに反映されます。大会データ、大会名、会場、期間はそれぞれのフォルダーの`config.js`で独立して管理します。大会期間を省略すると、CSVの`date`列から自動表示します。試合一覧上部の日程ドロップダウンと種目フィルターは併用できます。ルートの[`index.html`](./index.html)は大会一覧ページとして使用し、ルートの[`config.js`](./config.js)でリンク表示を管理します。

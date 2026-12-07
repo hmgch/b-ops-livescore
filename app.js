@@ -13,6 +13,10 @@
   const lastUpdated = document.getElementById("last-updated");
   const connectionMessage = document.getElementById("connection-message");
   const statusDot = document.getElementById("status-dot");
+  const matchFilters = scheduleFilter.parentElement;
+  const publicationCheckEnabled = Boolean(
+    config && (config.managementApiUrl || config.tournamentId),
+  );
   let refreshInProgress = false;
   let refreshTimerId = null;
   let hasLoadedData = false;
@@ -618,6 +622,63 @@
     return url.href;
   }
 
+  async function fetchTournamentIsActive(signal) {
+    if (
+      typeof config.managementApiUrl !== "string"
+      || !config.managementApiUrl.trim()
+      || typeof config.tournamentId !== "string"
+      || !config.tournamentId.trim()
+    ) {
+      throw new Error("公開状態の確認設定が不正です。config.js を確認してください。");
+    }
+
+    const response = await fetch(config.managementApiUrl.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "getIsActive",
+        tournamentId: config.tournamentId.trim(),
+      }),
+      cache: "no-store",
+      signal,
+    });
+    if (!response.ok) {
+      throw new Error(`公開状態の取得に失敗しました (HTTP ${response.status})`);
+    }
+
+    const result = await response.json();
+    if (
+      !result
+      || result.status !== "success"
+      || result.tournamentId !== config.tournamentId.trim()
+      || typeof result.isActive !== "boolean"
+    ) {
+      const message = result && typeof result.message === "string"
+        ? result.message
+        : "公開状態の応答が不正です。";
+      throw new Error(message);
+    }
+    return result.isActive;
+  }
+
+  function showPublicationUnavailable(message, error = false) {
+    allMatches = [];
+    hasLoadedData = false;
+    matchFilters.hidden = true;
+    matchContainer.replaceChildren(
+      element(
+        "div",
+        "rounded-xl border border-slate-100 bg-white p-6 text-center text-sm text-slate-500 shadow-sm",
+        message,
+      ),
+    );
+    lastUpdated.textContent = error ? "確認できません" : "公開停止中";
+    setConnectionState(
+      "waiting",
+      error ? "公開状態を確認できないため、スコアを表示していません。" : "",
+    );
+  }
+
   async function fetchMatchData() {
     if (refreshInProgress) {
       return;
@@ -640,7 +701,18 @@
     refreshInProgress = true;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    let checkingPublicationStatus = publicationCheckEnabled;
     try {
+      if (publicationCheckEnabled) {
+        const isActive = await fetchTournamentIsActive(controller.signal);
+        if (!isActive) {
+          showPublicationUnavailable("この大会は現在公開されていません。");
+          return;
+        }
+        matchFilters.hidden = false;
+      }
+
+      checkingPublicationStatus = false;
       const response = await fetch(buildFreshCsvUrl(config.csvUrl.trim()), {
         cache: "no-store",
         signal: controller.signal,
@@ -662,6 +734,14 @@
       }).format(new Date())}`;
       setConnectionState("connected", "");
     } catch (error) {
+      if (checkingPublicationStatus) {
+        console.error("大会の公開状態を確認できません:", error);
+        showPublicationUnavailable(
+          "大会の公開状態を確認できません。時間をおいて再読み込みしてください。",
+          true,
+        );
+        return;
+      }
       console.error("試合データの取得に失敗しました:", error);
       setConnectionState("waiting", error.message || "試合データを取得できません。");
       lastUpdated.textContent = hasLoadedData ? lastUpdated.textContent : "接続待機中";

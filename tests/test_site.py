@@ -166,6 +166,36 @@ class RefreshIntervalTests(unittest.TestCase):
         self.assertIn("url.searchParams.set(\"_livescore\"", app)
 
 
+class TournamentPublicationTests(unittest.TestCase):
+    def test_managed_tournaments_check_active_before_loading_scores(self):
+        app = (ROOT / "app.js").read_text(encoding="utf-8")
+        status_check = app.index("const isActive = await fetchTournamentIsActive")
+        csv_fetch = app.index("const response = await fetch(buildFreshCsvUrl")
+
+        self.assertLess(status_check, csv_fetch)
+        self.assertIn('action: "getIsActive"', app)
+        self.assertIn("typeof result.isActive !== \"boolean\"", app)
+        self.assertIn('if (!isActive)', app)
+        self.assertIn("この大会は現在公開されていません。", app)
+        self.assertIn("公開状態を確認できないため、スコアを表示していません。", app)
+
+    def test_live_and_integration_tournaments_use_management_ids(self):
+        expected_ids = {
+            "ladies-50th-anniversary": (
+                "413c4908494c49f2d5fbcce2e37a60b6ccbd25ddf11003a34a58d8a4e801e4ff"
+            ),
+            "ct-indiv": "ct-indiv",
+            "ct-team": "ct-team",
+        }
+        for tournament_id, management_id in expected_ids.items():
+            with self.subTest(tournament_id=tournament_id):
+                config = (
+                    ROOT / "tournaments" / tournament_id / "config.js"
+                ).read_text(encoding="utf-8")
+                self.assertIn(f'tournamentId: "{management_id}"', config)
+                self.assertIn("managementApiUrl:", config)
+
+
 class FinishedMatchFilterTests(unittest.TestCase):
     def test_finished_filter_handles_individual_and_team_matches(self):
         app = (ROOT / "app.js").read_text(encoding="utf-8")
