@@ -5,7 +5,7 @@
   const matchContainer = document.getElementById("match-container");
   const refreshIntervalSelect = document.getElementById("refresh-interval");
   const scheduleFilter = document.getElementById("schedule-filter");
-  const includeFinishedFilter = document.getElementById("include-finished-filter");
+  const hideFinishedFilter = document.getElementById("hide-finished-filter");
   const categoryFilter = document.getElementById("category-filter");
   const siteTitle = document.getElementById("site-title");
   const tournamentPeriod = document.getElementById("tournament-period");
@@ -604,7 +604,7 @@
       allMatches.filter((match) => (
         (!selectedScheduleDate || (match.date || "").trim() === selectedScheduleDate)
         && (!selectedCategory || (match.category || "").trim() === selectedCategory)
-        && (includeFinishedFilter.checked || !isFinished(match))
+        && (!hideFinishedFilter.checked || !isFinished(match))
       )),
     );
   }
@@ -780,7 +780,7 @@
     selectedScheduleDate = scheduleFilter.value;
     renderSelectedMatches();
   });
-  includeFinishedFilter.addEventListener("change", renderSelectedMatches);
+  hideFinishedFilter.addEventListener("change", renderSelectedMatches);
   refreshIntervalSelect.addEventListener("change", updateRefreshInterval);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
